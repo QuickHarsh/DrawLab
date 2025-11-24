@@ -18,21 +18,58 @@ interface UseWhiteboardReturn {
     saveAsPDF: () => void;
     canUndo: boolean;
     canRedo: boolean;
+    cursors: CursorData[];
+    username: string;
 }
+
+interface CursorData {
+    userId: string;
+    username: string;
+    x: number;
+    y: number;
+    color: string;
+}
+
+const generateRandomColor = () => {
+    const letters = '0123456789ABCDEF';
+    let color = '#';
+    for (let i = 0; i < 6; i++) {
+        color += letters[Math.floor(Math.random() * 16)];
+    }
+    return color;
+};
 
 export const useWhiteboard = (): UseWhiteboardReturn => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [fabricCanvas, setFabricCanvas] = useState<fabric.Canvas | null>(null);
-    const [color, setColor] = useState<string>('#000000');
-    const [brushSize, setBrushSize] = useState<number>(5);
+
+    // Load preferences from localStorage
+    const [color, setColorState] = useState<string>(() => localStorage.getItem('drawlab_color') || '#000000');
+    const [brushSize, setBrushSizeState] = useState<number>(() => parseInt(localStorage.getItem('drawlab_brushSize') || '5'));
+
     const socketRef = useRef<Socket | null>(null);
     const { sessionId } = useParams<{ sessionId: string }>();
     const isRemoteDrawing = useRef<boolean>(false);
+
+    // Cursor State
+    const [cursors, setCursors] = useState<CursorData[]>([]);
+    const [username] = useState<string>(() => 'User-' + Math.floor(Math.random() * 1000)); // Simple random username for now
 
     // History for Undo/Redo
     const [history, setHistory] = useState<string[]>([]);
     const [historyStep, setHistoryStep] = useState<number>(-1);
     const isNavigatingHistory = useRef<boolean>(false);
+
+    // Persist preferences
+    const setColor = (newColor: string) => {
+        setColorState(newColor);
+        localStorage.setItem('drawlab_color', newColor);
+    };
+
+    const setBrushSize = (newSize: number) => {
+        setBrushSizeState(newSize);
+        localStorage.setItem('drawlab_brushSize', newSize.toString());
+    };
 
     // Initialize Canvas
     useEffect(() => {
@@ -96,7 +133,7 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
         socket.on('draw', (data: { path: any; color: string; width: number }) => {
             isRemoteDrawing.current = true;
             fabric.util.enlivenObjects([data.path], {
-                reviver: (o: any) => o, // No custom reviver needed for now
+                reviver: (o: any) => o,
             }).then((objects: any[]) => {
                 objects.forEach((obj) => {
                     obj.stroke = data.color;
@@ -116,9 +153,20 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             isRemoteDrawing.current = false;
         });
 
+        socket.on('cursor-move', (data: CursorData) => {
+            setCursors((prev) => {
+                const existing = prev.find((c) => c.userId === data.userId);
+                if (existing) {
+                    return prev.map((c) => (c.userId === data.userId ? { ...data, color: existing.color } : c));
+                }
+                return [...prev, { ...data, color: generateRandomColor() }];
+            });
+        });
+
         return () => {
             socket.off('draw');
             socket.off('clear');
+            socket.off('cursor-move');
         };
 
     }, [fabricCanvas]);
@@ -169,14 +217,31 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             setHistoryStep(newHistory.length - 1);
         };
 
+        // Cursor Movement
+        const handleMouseMove = (opt: any) => {
+            if (socketRef.current && sessionId) {
+                const pointer = fabricCanvas.getPointer(opt.e);
+                socketRef.current.emit('cursor-move', {
+                    sessionId,
+                    cursorData: {
+                        x: pointer.x,
+                        y: pointer.y,
+                        username
+                    }
+                });
+            }
+        };
+
         fabricCanvas.on('path:created', handlePathCreated);
         fabricCanvas.on('object:modified', saveHistory);
+        fabricCanvas.on('mouse:move', handleMouseMove);
 
         return () => {
             fabricCanvas.off('path:created', handlePathCreated);
             fabricCanvas.off('object:modified', saveHistory);
+            fabricCanvas.off('mouse:move', handleMouseMove);
         };
-    }, [fabricCanvas, history, historyStep, sessionId, color, brushSize]);
+    }, [fabricCanvas, history, historyStep, sessionId, color, brushSize, username]);
 
     const undo = useCallback(() => {
         if (historyStep > 0 && fabricCanvas) {
@@ -272,5 +337,7 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
         saveAsPDF,
         canUndo: historyStep > 0,
         canRedo: historyStep < history.length - 1,
+        cursors,
+        username
     };
 };

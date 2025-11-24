@@ -4,25 +4,37 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { setupSocketManager } from './socket/socketManager';
+import healthRoutes from './routes/health.routes';
 
+// Load environment variables
 dotenv.config();
 
+// Initialize Express App
 const app = express();
 const server = http.createServer(app);
 
+// Middleware
 app.use(cors());
+app.use(express.json());
 
+// Routes
+app.use('/api', healthRoutes);
+
+// Socket.io Setup
 const io = new Server(server, {
     cors: {
-        origin: "*", // Allow all origins for now, restrict in production
+        origin: "*", // Allow all origins (Configure this for production)
         methods: ["GET", "POST"]
     }
 });
 
+// Initialize Socket Manager
 setupSocketManager(io);
 
+// Start Server
 const PORT = process.env.PORT || 5001;
 
 server.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
+    console.log(`Health check available at http://localhost:${PORT}/api/health`);
 });

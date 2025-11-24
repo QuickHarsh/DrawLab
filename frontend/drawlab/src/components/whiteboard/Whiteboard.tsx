@@ -1,6 +1,7 @@
 import React from 'react';
 import { useWhiteboard } from '../../hooks/useWhiteboard';
 import Toolbar from './Toolbar';
+import CursorOverlay from './CursorOverlay';
 
 const Whiteboard: React.FC = () => {
     const {
@@ -16,6 +17,7 @@ const Whiteboard: React.FC = () => {
         saveAsPDF,
         canUndo,
         canRedo,
+        cursors,
     } = useWhiteboard();
 
     return (
@@ -33,6 +35,7 @@ const Whiteboard: React.FC = () => {
                 canUndo={canUndo}
                 canRedo={canRedo}
             />
+            <CursorOverlay cursors={cursors} />
             <canvas ref={canvasRef} className="d-block" />
         </div>
     );
