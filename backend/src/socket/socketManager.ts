@@ -50,6 +50,27 @@ export const setupSocketManager = (io: Server) => {
             socket.to(sessionId).emit('clear');
         });
 
+        // Handle shapes and sticky notes (objects)
+        socket.on('add-object', (data: { sessionId: string; objectData: any }) => {
+            socket.to(data.sessionId).emit('add-object', data.objectData);
+        });
+
+        // Handle page navigation
+        socket.on('page-change', (data: { sessionId: string; pageNum: number }) => {
+            socket.to(data.sessionId).emit('page-change', { pageNum: data.pageNum });
+        });
+
+        socket.on('page-created', (data: { sessionId: string; totalPages: number }) => {
+            socket.to(data.sessionId).emit('page-created', { totalPages: data.totalPages });
+        });
+
+        socket.on('page-deleted', (data: { sessionId: string; deletedPage: number; totalPages: number }) => {
+            socket.to(data.sessionId).emit('page-deleted', {
+                deletedPage: data.deletedPage,
+                totalPages: data.totalPages
+            });
+        });
+
         // Handle disconnection
         socket.on('disconnect', () => {
             console.log(`User disconnected: ${socket.id}`);

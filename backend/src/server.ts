@@ -5,6 +5,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { setupSocketManager } from './socket/socketManager';
 import healthRoutes from './routes/health.routes';
+import inviteRoutes from './routes/invite.routes';
 
 // Load environment variables
 dotenv.config();
@@ -19,6 +20,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api', healthRoutes);
+app.use('/api', inviteRoutes);
 
 // Socket.io Setup
 const io = new Server(server, {

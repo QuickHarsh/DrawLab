@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import Keycloak from 'keycloak-js';
 import keycloak from '../auth/Keycloak';
+import Loader from '../components/common/Loader';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -47,7 +49,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const register = () => keycloak.register();
 
     if (!isInitialized) {
-        return <div className="d-flex justify-content-center align-items-center vh-100">Loading Authentication...</div>;
+        return <Loader />;
     }
 
     return (

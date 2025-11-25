@@ -75,6 +75,7 @@ const ChatBox: React.FC = () => {
         >
             <Card.Header className="d-flex justify-content-between align-items-center bg-white bg-opacity-50 border-bottom border-light p-3">
                 <div className="d-flex align-items-center gap-2">
+                    <i className="bi bi-chat-dots-fill text-primary fs-5"></i>
                     <div className="bg-success rounded-circle" style={{ width: '10px', height: '10px' }}></div>
                     <span className="fw-bold text-dark">Team Chat</span>
                 </div>
