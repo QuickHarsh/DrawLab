@@ -41,7 +41,27 @@ const Toolbar: React.FC<ToolbarProps> = ({
         localStorage.getItem('drawlab_toolbarCollapsed') === 'true'
     );
 
-    const colors = ['#000000', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#FFFFFF'];
+    const colors = [
+        '#000000', // Black
+        '#64748b', // Slate
+        '#ef4444', // Red
+        '#f97316', // Orange
+        '#f59e0b', // Amber
+        '#84cc16', // Lime
+        '#22c55e', // Green
+        '#10b981', // Emerald
+        '#14b8a6', // Teal
+        '#06b6d4', // Cyan
+        '#0ea5e9', // Sky
+        '#3b82f6', // Blue
+        '#6366f1', // Indigo
+        '#8b5cf6', // Violet
+        '#a855f7', // Purple
+        '#d946ef', // Fuchsia
+        '#ec4899', // Pink
+        '#f43f5e', // Rose
+        '#ffffff', // White
+    ];
 
     const toggleCollapse = () => {
         const newState = !isCollapsed;
@@ -100,8 +120,8 @@ const Toolbar: React.FC<ToolbarProps> = ({
 
     const colorsPopover = (
         <Popover id="colors-popover" className="border-0 shadow-lg glass">
-            <Popover.Body className="p-2">
-                <div className="d-flex flex-wrap gap-1" style={{ width: '120px' }}>
+            <Popover.Body className="p-3">
+                <div className="d-flex flex-wrap gap-2" style={{ width: '240px' }}>
                     {colors.map((c) => (
                         <div
                             key={c}
@@ -117,12 +137,24 @@ const Toolbar: React.FC<ToolbarProps> = ({
                             }}
                         />
                     ))}
-                    <input
-                        type="color"
-                        value={color}
-                        onChange={(e) => setColor(e.target.value)}
-                        style={{ width: '24px', height: '24px', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
-                    />
+                    <div
+                        className="rounded-circle shadow-sm border border-white position-relative"
+                        style={{
+                            width: '24px',
+                            height: '24px',
+                            background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
+                            cursor: 'pointer'
+                        }}
+                        title="Custom Color"
+                    >
+                        <input
+                            type="color"
+                            value={color}
+                            onChange={(e) => setColor(e.target.value)}
+                            className="position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                            style={{ cursor: 'pointer' }}
+                        />
+                    </div>
                 </div>
             </Popover.Body>
         </Popover>
@@ -222,7 +254,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
                     {/* Popover Triggers */}
                     <OverlayTrigger trigger="click" placement="right" overlay={shapesPopover} rootClose>
                         <Button variant={['rectangle', 'circle', 'triangle', 'line'].includes(toolType) ? 'primary' : 'light'} className="d-flex align-items-center justify-content-center border-0 shadow-sm text-secondary" style={{ width: '42px', height: '42px' }}>
-                            <i className="bi bi-shapes fs-5"></i>
+                            <i className="bi bi-grid-1x2-fill fs-5"></i>
                         </Button>
                     </OverlayTrigger>
 

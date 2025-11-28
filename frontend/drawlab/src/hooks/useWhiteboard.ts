@@ -139,7 +139,7 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             canvas.dispose();
             window.removeEventListener('resize', handleResize);
         };
-    }, [color, brushSize]);
+    }, []);
 
     // Load Whiteboard Data
     useEffect(() => {
