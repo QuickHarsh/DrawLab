@@ -50,6 +50,11 @@ export const setupSocketManager = (io: Server) => {
             socket.to(sessionId).emit('clear');
         });
 
+        // Handle background change
+        socket.on('background-change', (data: { sessionId: string; color: string }) => {
+            socket.to(data.sessionId).emit('background-change', { color: data.color });
+        });
+
         // Handle shapes and sticky notes (objects)
         socket.on('add-object', (data: { sessionId: string; objectData: any }) => {
             socket.to(data.sessionId).emit('add-object', data.objectData);

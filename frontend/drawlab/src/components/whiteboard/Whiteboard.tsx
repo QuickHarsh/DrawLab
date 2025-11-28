@@ -25,7 +25,6 @@ const Whiteboard: React.FC = () => {
         totalPages,
         nextPage,
         prevPage,
-        goToPage,
         addPage,
         deletePage,
     } = useWhiteboard();

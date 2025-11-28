@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Form, Modal, Toast, ToastContainer, ButtonGroup } from 'react-bootstrap';
+import { Button, Modal, Form, Toast, ToastContainer, OverlayTrigger, Tooltip, Popover } from 'react-bootstrap';
 import { ToolType } from '../../hooks/useWhiteboard';
 
 interface ToolbarProps {
@@ -79,212 +79,210 @@ const Toolbar: React.FC<ToolbarProps> = ({
         }
     };
 
-    const toolButtons = [
-        { type: 'pencil' as ToolType, icon: 'bi-pencil-fill', label: 'Pencil', variant: 'primary' },
-        { type: 'highlighter' as ToolType, icon: 'bi-paint-bucket', label: 'Highlighter', variant: 'warning' },
-        { type: 'eraser' as ToolType, icon: 'bi-eraser-fill', label: 'Eraser', variant: 'secondary' },
-    ];
+    const renderTooltip = (props: any, text: string) => (
+        <Tooltip id="button-tooltip" {...props}>
+            {text}
+        </Tooltip>
+    );
 
-    const shapeButtons = [
-        { type: 'rectangle' as ToolType, icon: 'bi-square', label: 'Rectangle' },
-        { type: 'circle' as ToolType, icon: 'bi-circle', label: 'Circle' },
-        { type: 'triangle' as ToolType, icon: 'bi-triangle', label: 'Triangle' },
-        { type: 'line' as ToolType, icon: 'bi-slash-lg', label: 'Line' },
-    ];
+    // --- Popovers ---
+
+    const shapesPopover = (
+        <Popover id="shapes-popover" className="border-0 shadow-lg glass">
+            <Popover.Body className="p-2 d-flex gap-2">
+                <Button variant={toolType === 'rectangle' ? 'primary' : 'light'} size="sm" onClick={() => { setToolType('rectangle'); document.body.click(); }} title="Rectangle"><i className="bi bi-square"></i></Button>
+                <Button variant={toolType === 'circle' ? 'primary' : 'light'} size="sm" onClick={() => { setToolType('circle'); document.body.click(); }} title="Circle"><i className="bi bi-circle"></i></Button>
+                <Button variant={toolType === 'triangle' ? 'primary' : 'light'} size="sm" onClick={() => { setToolType('triangle'); document.body.click(); }} title="Triangle"><i className="bi bi-triangle"></i></Button>
+                <Button variant={toolType === 'line' ? 'primary' : 'light'} size="sm" onClick={() => { setToolType('line'); document.body.click(); }} title="Line"><i className="bi bi-slash-lg"></i></Button>
+            </Popover.Body>
+        </Popover>
+    );
+
+    const colorsPopover = (
+        <Popover id="colors-popover" className="border-0 shadow-lg glass">
+            <Popover.Body className="p-2">
+                <div className="d-flex flex-wrap gap-1" style={{ width: '120px' }}>
+                    {colors.map((c) => (
+                        <div
+                            key={c}
+                            onClick={() => { setColor(c); document.body.click(); }}
+                            className="rounded-circle border border-white shadow-sm"
+                            style={{
+                                width: '24px',
+                                height: '24px',
+                                backgroundColor: c,
+                                cursor: 'pointer',
+                                transform: color === c ? 'scale(1.2)' : 'scale(1)',
+                                transition: 'transform 0.2s'
+                            }}
+                        />
+                    ))}
+                    <input
+                        type="color"
+                        value={color}
+                        onChange={(e) => setColor(e.target.value)}
+                        style={{ width: '24px', height: '24px', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
+                    />
+                </div>
+            </Popover.Body>
+        </Popover>
+    );
+
+    const sizePopover = (
+        <Popover id="size-popover" className="border-0 shadow-lg glass">
+            <Popover.Body className="p-3">
+                <div className="d-flex align-items-center gap-2">
+                    <i className="bi bi-circle-fill text-secondary opacity-50" style={{ fontSize: '8px' }}></i>
+                    <input
+                        type="range"
+                        min="1"
+                        max="50"
+                        value={brushSize}
+                        onChange={(e) => setBrushSize(parseInt(e.target.value))}
+                        className="form-range"
+                        style={{ width: '150px' }}
+                    />
+                    <i className="bi bi-circle-fill text-secondary opacity-50" style={{ fontSize: '16px' }}></i>
+                </div>
+                <div className="text-center text-muted small mt-1">{brushSize}px</div>
+            </Popover.Body>
+        </Popover>
+    );
+
+    const moreActionsPopover = (
+        <Popover id="more-actions-popover" className="border-0 shadow-lg glass">
+            <Popover.Body className="p-2 d-flex flex-column gap-2">
+                <Button variant="light" size="sm" onClick={() => { saveAsImage(); document.body.click(); }} className="text-start"><i className="bi bi-file-image me-2"></i>Save as Image</Button>
+                <Button variant="light" size="sm" onClick={() => { saveAsPDF(); document.body.click(); }} className="text-start"><i className="bi bi-file-pdf me-2"></i>Save as PDF</Button>
+                <hr className="my-1" />
+                <Button variant="light" size="sm" onClick={() => { clear(); document.body.click(); }} className="text-start text-danger"><i className="bi bi-trash me-2"></i>Clear Board</Button>
+            </Popover.Body>
+        </Popover>
+    );
+
+    // --- Components ---
+
+    const ToolButton = ({ type, icon, label, active = false, onClick }: any) => (
+        <OverlayTrigger placement="right" overlay={(props) => renderTooltip(props, label)}>
+            <Button
+                variant={active ? 'primary' : 'light'}
+                className={`d-flex align-items-center justify-content-center border-0 shadow-sm ${active ? 'text-white' : 'text-secondary'}`}
+                onClick={onClick}
+                style={{
+                    width: '42px',
+                    height: '42px',
+                    transition: 'all 0.2s ease',
+                    transform: active ? 'scale(1.1)' : 'scale(1)',
+                }}
+            >
+                <i className={`bi ${icon} fs-5`}></i>
+            </Button>
+        </OverlayTrigger>
+    );
 
     return (
         <>
-            {/* Collapsed State - Small Expand Button */}
+            {/* Collapsed State */}
             {isCollapsed && (
-                <Button
-                    variant="primary"
-                    className="position-absolute top-50 start-0 translate-middle-y ms-3 rounded-circle shadow d-flex align-items-center justify-content-center"
-                    style={{ width: '48px', height: '48px', zIndex: 100 }}
-                    onClick={toggleCollapse}
-                    title="Expand Toolbar"
-                >
-                    <i className="bi bi-chevron-right fs-5"></i>
-                </Button>
+                <OverlayTrigger placement="right" overlay={(props) => renderTooltip(props, "Expand Toolbar")}>
+                    <Button
+                        variant="white"
+                        className="position-absolute top-50 start-0 translate-middle-y ms-4 rounded-circle shadow glass d-flex align-items-center justify-content-center border-0 text-primary"
+                        style={{ width: '56px', height: '56px', zIndex: 100, transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)' }}
+                        onClick={toggleCollapse}
+                    >
+                        <i className="bi bi-palette-fill fs-4"></i>
+                    </Button>
+                </OverlayTrigger>
             )}
 
-            {/* Expanded State - Full Toolbar */}
+            {/* Expanded State - Compact Floating Dock */}
             {!isCollapsed && (
                 <div
-                    className="position-absolute top-50 start-0 translate-middle-y ms-3 p-3 bg-white rounded shadow glass d-flex flex-column gap-3"
+                    className="position-absolute top-50 start-0 translate-middle-y ms-4 p-2 rounded-4 shadow-lg glass d-flex flex-column gap-2"
                     style={{
                         zIndex: 100,
-                        maxHeight: '90vh',
-                        overflowY: 'auto',
-                        animation: 'slideInLeft 0.3s ease-out'
+                        width: '60px',
+                        animation: 'slideInLeft 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
                     }}
                 >
-                    {/* Close Button */}
-                    <div className="d-flex justify-content-between align-items-center pb-2 border-bottom">
-                        <small className="text-muted fw-bold">Toolbar</small>
-                        <Button
-                            variant="link"
-                            size="sm"
-                            onClick={toggleCollapse}
-                            title="Collapse Toolbar"
-                            className="p-0 text-secondary"
-                        >
-                            <i className="bi bi-chevron-left fs-5"></i>
+                    {/* Collapse */}
+                    <Button variant="link" className="p-0 text-secondary opacity-50 hover-opacity-100 align-self-center mb-1" onClick={toggleCollapse}>
+                        <i className="bi bi-chevron-left"></i>
+                    </Button>
+
+                    {/* Main Tools */}
+                    <ToolButton type="pencil" icon="bi-pencil-fill" label="Pencil" active={toolType === 'pencil'} onClick={() => setToolType('pencil')} />
+                    <ToolButton type="highlighter" icon="bi-brush-fill" label="Highlighter" active={toolType === 'highlighter'} onClick={() => setToolType('highlighter')} />
+                    <ToolButton type="fill" icon="bi-paint-bucket" label="Fill Background" active={toolType === 'fill'} onClick={() => setToolType('fill')} />
+                    <ToolButton type="eraser" icon="bi-eraser-fill" label="Eraser" active={toolType === 'eraser'} onClick={() => setToolType('eraser')} />
+
+                    <div className="border-bottom border-secondary border-opacity-10 mx-1"></div>
+
+                    {/* Popover Triggers */}
+                    <OverlayTrigger trigger="click" placement="right" overlay={shapesPopover} rootClose>
+                        <Button variant={['rectangle', 'circle', 'triangle', 'line'].includes(toolType) ? 'primary' : 'light'} className="d-flex align-items-center justify-content-center border-0 shadow-sm text-secondary" style={{ width: '42px', height: '42px' }}>
+                            <i className="bi bi-shapes fs-5"></i>
                         </Button>
-                    </div>
-                    {/* Drawing Tools */}
-                    <div className="d-flex flex-column gap-2">
-                        <small className="text-muted fw-bold text-center">Drawing Tools</small>
-                        {toolButtons.map(tool => (
-                            <Button
-                                key={tool.type}
-                                variant={toolType === tool.type ? tool.variant : 'outline-secondary'}
-                                size="sm"
-                                onClick={() => setToolType(tool.type)}
-                                title={tool.label}
-                                className="d-flex align-items-center justify-content-center"
-                                style={{ minWidth: '40px', height: '40px' }}
-                            >
-                                <i className={`bi ${tool.icon}`}></i>
-                            </Button>
-                        ))}
-                    </div>
+                    </OverlayTrigger>
 
-                    <hr className="my-1" />
+                    <ToolButton type="sticky-note" icon="bi-sticky-fill" label="Note" active={toolType === 'sticky-note'} onClick={() => setToolType('sticky-note')} />
 
-                    {/* Shapes */}
-                    <div className="d-flex flex-column gap-2">
-                        <small className="text-muted fw-bold text-center">Shapes</small>
-                        <div className="d-flex flex-wrap gap-1" style={{ maxWidth: '100px' }}>
-                            {shapeButtons.map(shape => (
-                                <Button
-                                    key={shape.type}
-                                    variant={toolType === shape.type ? 'primary' : 'outline-secondary'}
-                                    size="sm"
-                                    onClick={() => setToolType(shape.type)}
-                                    title={shape.label}
-                                    className="d-flex align-items-center justify-content-center"
-                                    style={{ width: '40px', height: '40px' }}
-                                >
-                                    <i className={`bi ${shape.icon}`}></i>
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
+                    <div className="border-bottom border-secondary border-opacity-10 mx-1"></div>
 
-                    <hr className="my-1" />
+                    <OverlayTrigger trigger="click" placement="right" overlay={colorsPopover} rootClose>
+                        <div className="rounded-circle shadow-sm border border-2 border-white mx-auto" style={{ width: '32px', height: '32px', backgroundColor: color, cursor: 'pointer' }} title="Color" />
+                    </OverlayTrigger>
 
-                    {/* Sticky Notes */}
-                    <div className="d-flex flex-column gap-2">
-                        <small className="text-muted fw-bold text-center">Notes</small>
-                        <Button
-                            variant={toolType === 'sticky-note' ? 'warning' : 'outline-secondary'}
-                            size="sm"
-                            onClick={() => setToolType('sticky-note')}
-                            title="Sticky Note"
-                            className="d-flex align-items-center justify-content-center"
-                            style={{ minWidth: '40px', height: '40px' }}
-                        >
-                            <i className="bi bi-sticky-fill"></i>
+                    <OverlayTrigger trigger="click" placement="right" overlay={sizePopover} rootClose>
+                        <Button variant="light" className="d-flex align-items-center justify-content-center border-0 shadow-sm text-secondary" style={{ width: '42px', height: '42px' }}>
+                            <div className="rounded-circle bg-secondary" style={{ width: Math.min(24, Math.max(4, brushSize / 2)) + 'px', height: Math.min(24, Math.max(4, brushSize / 2)) + 'px' }}></div>
                         </Button>
-                    </div>
+                    </OverlayTrigger>
 
-                    <hr className="my-1" />
-
-                    {/* Color Picker */}
-                    <div className="d-flex flex-column gap-2">
-                        <small className="text-muted fw-bold text-center">Colors</small>
-                        <div className="d-flex flex-wrap gap-1" style={{ width: '60px' }}>
-                            {colors.map((c) => (
-                                <div
-                                    key={c}
-                                    onClick={() => setColor(c)}
-                                    className="rounded-circle border"
-                                    style={{
-                                        width: '24px',
-                                        height: '24px',
-                                        backgroundColor: c,
-                                        cursor: 'pointer',
-                                        border: color === c ? '2px solid #000' : '1px solid #ddd',
-                                        transform: color === c ? 'scale(1.1)' : 'scale(1)',
-                                        transition: 'transform 0.1s',
-                                    }}
-                                />
-                            ))}
-                            <input
-                                type="color"
-                                value={color}
-                                onChange={(e) => setColor(e.target.value)}
-                                style={{ width: '24px', height: '24px', padding: 0, border: 'none', background: 'none' }}
-                            />
-                        </div>
-                    </div>
-
-                    <hr className="my-1" />
-
-                    {/* Brush Size */}
-                    <div className="d-flex flex-column align-items-center">
-                        <small className="text-muted fw-bold text-center mb-2">Size</small>
-                        <i className="bi bi-circle-fill mb-1" style={{ fontSize: `${Math.max(8, brushSize / 2)}px` }}></i>
-                        <input
-                            type="range"
-                            min="1"
-                            max="50"
-                            value={brushSize}
-                            onChange={(e) => setBrushSize(parseInt(e.target.value))}
-                            className="form-range"
-                            style={{ width: '100px', transform: 'rotate(-90deg)', margin: '40px 0' }}
-                        />
-                    </div>
-
-                    <hr className="my-1" />
+                    <div className="border-bottom border-secondary border-opacity-10 mx-1"></div>
 
                     {/* Actions */}
-                    <div className="d-flex flex-column gap-2">
-                        <small className="text-muted fw-bold text-center">Actions</small>
-                        <Button variant="light" size="sm" onClick={undo} disabled={!canUndo} title="Undo">
-                            <i className="bi bi-arrow-counterclockwise"></i>
+                    <ToolButton icon="bi-arrow-counterclockwise" label="Undo" onClick={undo} active={false} />
+                    <ToolButton icon="bi-arrow-clockwise" label="Redo" onClick={redo} active={false} />
+
+                    <OverlayTrigger trigger="click" placement="right" overlay={moreActionsPopover} rootClose>
+                        <Button variant="light" className="d-flex align-items-center justify-content-center border-0 shadow-sm text-secondary" style={{ width: '42px', height: '42px' }}>
+                            <i className="bi bi-three-dots-vertical"></i>
                         </Button>
-                        <Button variant="light" size="sm" onClick={redo} disabled={!canRedo} title="Redo">
-                            <i className="bi bi-arrow-clockwise"></i>
-                        </Button>
-                        <Button variant="light" size="sm" onClick={clear} title="Clear Board" className="text-danger">
-                            <i className="bi bi-trash"></i>
-                        </Button>
-                        <Button variant="light" size="sm" onClick={saveAsImage} title="Save as Image">
-                            <i className="bi bi-file-image"></i>
-                        </Button>
-                        <Button variant="light" size="sm" onClick={saveAsPDF} title="Save as PDF">
-                            <i className="bi bi-file-pdf"></i>
-                        </Button>
-                        <Button variant="primary" size="sm" onClick={() => setShowInviteModal(true)} title="Invite User">
-                            <i className="bi bi-envelope-plus"></i>
-                        </Button>
-                    </div>
+                    </OverlayTrigger>
+
+                    <Button variant="primary" className="d-flex align-items-center justify-content-center border-0 shadow-sm text-white mt-1" style={{ width: '42px', height: '42px' }} onClick={() => setShowInviteModal(true)} title="Invite">
+                        <i className="bi bi-envelope-plus"></i>
+                    </Button>
                 </div>
             )}
 
             {/* Invite Modal */}
-            <Modal show={showInviteModal} onHide={() => setShowInviteModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>Invite Collaborator</Modal.Title>
+            <Modal show={showInviteModal} onHide={() => setShowInviteModal(false)} centered contentClassName="border-0 shadow-lg rounded-4">
+                <Modal.Header closeButton className="border-0 pb-0">
+                    <Modal.Title className="fw-bold">Invite Collaborator</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
+                    <p className="text-muted mb-4">Share this whiteboard with your team to collaborate in real-time.</p>
                     <Form onSubmit={handleInvite}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Email Address</Form.Label>
+                        <Form.Group className="mb-4">
+                            <Form.Label className="fw-medium">Email Address</Form.Label>
                             <Form.Control
                                 type="email"
                                 placeholder="colleague@example.com"
                                 value={inviteEmail}
                                 onChange={(e) => setInviteEmail(e.target.value)}
                                 required
+                                className="py-2 rounded-3"
+                                autoFocus
                             />
                         </Form.Group>
                         <div className="d-flex justify-content-end gap-2">
-                            <Button variant="secondary" onClick={() => setShowInviteModal(false)}>
+                            <Button variant="light" onClick={() => setShowInviteModal(false)} className="rounded-3 px-4">
                                 Cancel
                             </Button>
-                            <Button type="submit" variant="primary">
+                            <Button type="submit" variant="primary" className="rounded-3 px-4">
                                 Send Invite
                             </Button>
                         </div>
@@ -293,9 +291,9 @@ const Toolbar: React.FC<ToolbarProps> = ({
             </Modal>
 
             {/* Toast Notification */}
-            <ToastContainer position="top-end" className="p-3">
-                <Toast onClose={() => setShowToast(false)} show={showToast} delay={3000} autohide>
-                    <Toast.Header>
+            <ToastContainer position="top-end" className="p-3" style={{ zIndex: 1050 }}>
+                <Toast onClose={() => setShowToast(false)} show={showToast} delay={3000} autohide className="border-0 shadow-lg rounded-3">
+                    <Toast.Header className="border-0 rounded-top-3">
                         <strong className="me-auto">Notification</strong>
                     </Toast.Header>
                     <Toast.Body>{toastMessage}</Toast.Body>

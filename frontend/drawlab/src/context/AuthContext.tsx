@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import Keycloak from 'keycloak-js';
 import keycloak from '../auth/Keycloak';
 import Loader from '../components/common/Loader';
 
@@ -7,6 +6,7 @@ interface AuthContextType {
     isAuthenticated: boolean;
     token: string | undefined;
     username: string | undefined;
+    userId: string | undefined;
     login: () => void;
     logout: () => void;
     register: () => void;
@@ -18,9 +18,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
     const [token, setToken] = useState<string | undefined>(undefined);
     const [username, setUsername] = useState<string | undefined>(undefined);
+    const [userId, setUserId] = useState<string | undefined>(undefined);
     const [isInitialized, setIsInitialized] = useState<boolean>(false);
 
+    const isRun = React.useRef(false);
+
     useEffect(() => {
+        if (isRun.current) return;
+        isRun.current = true;
+
         const initKeycloak = async () => {
             try {
                 const authenticated = await keycloak.init({
@@ -33,6 +39,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 if (authenticated) {
                     setToken(keycloak.token);
                     setUsername(keycloak.tokenParsed?.preferred_username);
+                    setUserId(keycloak.tokenParsed?.sub);
                 }
             } catch (error) {
                 console.error("Failed to initialize Keycloak", error);
@@ -53,7 +60,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     return (
-        <AuthContext.Provider value={{ isAuthenticated, token, username, login, logout, register }}>
+        <AuthContext.Provider value={{ isAuthenticated, token, username, userId, login, logout, register }}>
             {children}
         </AuthContext.Provider>
     );

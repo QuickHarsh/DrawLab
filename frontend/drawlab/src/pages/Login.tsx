@@ -9,7 +9,7 @@ const Login: React.FC = () => {
 
     useEffect(() => {
         if (isAuthenticated) {
-            navigate('/home');
+            navigate('/dashboard');
         }
     }, [isAuthenticated, navigate]);
 

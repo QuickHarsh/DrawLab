@@ -3,8 +3,9 @@ import * as fabric from 'fabric';
 import jsPDF from 'jspdf';
 import { io, Socket } from 'socket.io-client';
 import { useParams } from 'react-router-dom';
+import { whiteboardService } from '../services/api';
 
-export type ToolType = 'pencil' | 'highlighter' | 'eraser' | 'rectangle' | 'circle' | 'triangle' | 'line' | 'sticky-note';
+export type ToolType = 'pencil' | 'highlighter' | 'eraser' | 'rectangle' | 'circle' | 'triangle' | 'line' | 'sticky-note' | 'fill';
 
 interface UseWhiteboardReturn {
     canvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -138,7 +139,58 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             canvas.dispose();
             window.removeEventListener('resize', handleResize);
         };
-    }, []);
+    }, [color, brushSize]);
+
+    // Load Whiteboard Data
+    useEffect(() => {
+        if (!sessionId || !fabricCanvas) return;
+
+        const loadData = async () => {
+            try {
+                const response = await whiteboardService.getOne(sessionId);
+                const { data } = response.data;
+
+                if (data && Object.keys(data).length > 0) {
+                    // Load data into canvas
+                    // Note: This is a simplified load. For multi-page, we might need to load pageStates.
+                    // Assuming 'data' contains the current page canvas JSON for now, or we structure it to hold all pages.
+                    // For this implementation, let's assume 'data' is the canvas JSON.
+
+                    // If we want to support multi-page persistence, we should store the whole pageStates map in the DB.
+                    // Let's check if data has 'pageStates' structure
+                    if (data.pageStates) {
+                        // Restore multi-page state
+                        const savedPageStates = new Map(JSON.parse(data.pageStates)) as Map<number, string>;
+                        pageStates.current = savedPageStates;
+
+                        setTotalPages(data.totalPages || 1);
+                        setCurrentPage(data.currentPage || 1);
+
+                        const currentPageState = savedPageStates.get(data.currentPage || 1);
+                        if (currentPageState) {
+                            fabricCanvas.loadFromJSON(JSON.parse(currentPageState)).then(() => {
+                                fabricCanvas.renderAll();
+                                // Initialize history for this page
+                                setHistory([currentPageState]);
+                                setHistoryStep(0);
+                            });
+                        }
+                    } else {
+                        // Legacy or single page load
+                        fabricCanvas.loadFromJSON(data).then(() => {
+                            fabricCanvas.renderAll();
+                            setHistory([JSON.stringify(data)]);
+                            setHistoryStep(0);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading whiteboard data:', error);
+            }
+        };
+
+        loadData();
+    }, [sessionId, fabricCanvas]);
 
     // Initialize Socket
     useEffect(() => {
@@ -153,119 +205,7 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
         };
     }, [sessionId]);
 
-    // Socket Event Listeners
-    useEffect(() => {
-        if (!fabricCanvas || !socketRef.current) return;
 
-        const socket = socketRef.current;
-
-        socket.on('draw', (data: { path: any; color: string; width: number }) => {
-            isRemoteDrawing.current = true;
-            fabric.util.enlivenObjects([data.path], {
-                reviver: (o: any) => o,
-            }).then((objects: any[]) => {
-                objects.forEach((obj) => {
-                    obj.stroke = data.color;
-                    obj.strokeWidth = data.width;
-                    fabricCanvas.add(obj);
-                });
-                fabricCanvas.renderAll();
-                isRemoteDrawing.current = false;
-            });
-        });
-
-        socket.on('clear', () => {
-            isRemoteDrawing.current = true;
-            fabricCanvas.clear();
-            fabricCanvas.backgroundColor = '#ffffff';
-            fabricCanvas.renderAll();
-            isRemoteDrawing.current = false;
-        });
-
-        socket.on('cursor-move', (data: CursorData) => {
-            setCursors((prev) => {
-                const existing = prev.find((c) => c.userId === data.userId);
-                if (existing) {
-                    return prev.map((c) => (c.userId === data.userId ? { ...data, color: existing.color } : c));
-                }
-                return [...prev, { ...data, color: generateRandomColor() }];
-            });
-        });
-
-        // Handle receiving shapes and sticky notes from other users
-        socket.on('add-object', (objectData: any) => {
-            isRemoteDrawing.current = true;
-            fabric.util.enlivenObjects([objectData], {
-                reviver: (o: any) => o,
-            }).then((objects: any[]) => {
-                objects.forEach((obj) => {
-                    fabricCanvas.add(obj);
-                });
-                fabricCanvas.renderAll();
-                isRemoteDrawing.current = false;
-            });
-        });
-
-        // Handle page navigation from other users
-        socket.on('page-change', (data: { pageNum: number }) => {
-            if (data.pageNum !== currentPage) {
-                saveCurrentPageState();
-                setCurrentPage(data.pageNum);
-                loadPageState(data.pageNum);
-            }
-        });
-
-        socket.on('page-created', (data: { totalPages: number }) => {
-            setTotalPages(data.totalPages);
-        });
-
-        socket.on('page-deleted', (data: { deletedPage: number; totalPages: number }) => {
-            // Handle page deletion from other user
-            pageStates.current.delete(data.deletedPage);
-            pageHistories.current.delete(data.deletedPage);
-
-            // Renumber pages
-            const newPageStates = new Map<number, string>();
-            const newPageHistories = new Map<number, { history: string[]; step: number }>();
-
-            for (let i = 1; i <= totalPages; i++) {
-                if (i < data.deletedPage) {
-                    const state = pageStates.current.get(i);
-                    const hist = pageHistories.current.get(i);
-                    if (state) newPageStates.set(i, state);
-                    if (hist) newPageHistories.set(i, hist);
-                } else if (i > data.deletedPage) {
-                    const state = pageStates.current.get(i);
-                    const hist = pageHistories.current.get(i);
-                    if (state) newPageStates.set(i - 1, state);
-                    if (hist) newPageHistories.set(i - 1, hist);
-                }
-            }
-
-            pageStates.current = newPageStates;
-            pageHistories.current = newPageHistories;
-            setTotalPages(data.totalPages);
-
-            // Adjust current page if necessary
-            if (currentPage > data.totalPages) {
-                setCurrentPage(data.totalPages);
-                loadPageState(data.totalPages);
-            } else if (currentPage >= data.deletedPage) {
-                loadPageState(currentPage);
-            }
-        });
-
-        return () => {
-            socket.off('draw');
-            socket.off('clear');
-            socket.off('cursor-move');
-            socket.off('add-object');
-            socket.off('page-change');
-            socket.off('page-created');
-            socket.off('page-deleted');
-        };
-
-    }, [fabricCanvas]);
 
     // Update Brush Properties and Tool Mode
     useEffect(() => {
@@ -389,6 +329,20 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             const pointer = fabricCanvas.getPointer(opt.e);
             shapeStartPoint.current = { x: pointer.x, y: pointer.y };
             isDrawingShape.current = true;
+
+            if (toolType === 'fill') {
+                fabricCanvas.backgroundColor = color;
+                fabricCanvas.renderAll();
+
+                if (socketRef.current && sessionId) {
+                    socketRef.current.emit('background-change', {
+                        sessionId,
+                        color
+                    });
+                }
+                saveHistory();
+                return;
+            }
 
             if (toolType === 'sticky-note') {
                 // Create sticky note immediately
@@ -700,21 +654,6 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
         }
     }, [currentPage, totalPages, saveCurrentPageState, loadPageState, sessionId]);
 
-    const nextPage = useCallback(() => {
-        if (currentPage < totalPages) {
-            goToPage(currentPage + 1);
-        } else {
-            // Create new page
-            addPage();
-        }
-    }, [currentPage, totalPages, goToPage]);
-
-    const prevPage = useCallback(() => {
-        if (currentPage > 1) {
-            goToPage(currentPage - 1);
-        }
-    }, [currentPage, goToPage]);
-
     const addPage = useCallback(() => {
         saveCurrentPageState();
         const newPageNum = totalPages + 1;
@@ -726,7 +665,22 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
         if (socketRef.current && sessionId) {
             socketRef.current.emit('page-created', { sessionId, totalPages: newPageNum });
         }
-    }, [totalPages, saveCurrentPageState, loadPageState, sessionId]);
+    }, [totalPages, saveCurrentPageState, loadPageState, sessionId, setCurrentPage, setTotalPages]);
+
+    const prevPage = useCallback(() => {
+        if (currentPage > 1) {
+            goToPage(currentPage - 1);
+        }
+    }, [currentPage, goToPage]);
+
+    const nextPage = useCallback(() => {
+        if (currentPage < totalPages) {
+            goToPage(currentPage + 1);
+        } else {
+            // Create new page
+            addPage();
+        }
+    }, [currentPage, totalPages, goToPage, addPage]);
 
     const deletePage = useCallback(() => {
         if (totalPages === 1) return; // Can't delete the only page
@@ -769,6 +723,154 @@ export const useWhiteboard = (): UseWhiteboardReturn => {
             socketRef.current.emit('page-deleted', { sessionId, deletedPage: currentPage, totalPages: newTotalPages });
         }
     }, [currentPage, totalPages, loadPageState, sessionId]);
+
+    // Socket Event Listeners
+    useEffect(() => {
+        if (!fabricCanvas || !socketRef.current) return;
+
+        const socket = socketRef.current;
+
+        socket.on('draw', (data: { path: any; color: string; width: number }) => {
+            isRemoteDrawing.current = true;
+            fabric.util.enlivenObjects([data.path], {
+                reviver: (o: any) => o,
+            }).then((objects: any[]) => {
+                objects.forEach((obj) => {
+                    obj.stroke = data.color;
+                    obj.strokeWidth = data.width;
+                    fabricCanvas.add(obj);
+                });
+                fabricCanvas.renderAll();
+                isRemoteDrawing.current = false;
+            });
+        });
+
+        socket.on('clear', () => {
+            isRemoteDrawing.current = true;
+            fabricCanvas.clear();
+            fabricCanvas.backgroundColor = '#ffffff';
+            fabricCanvas.renderAll();
+            isRemoteDrawing.current = false;
+        });
+
+        socket.on('background-change', (data: { color: string }) => {
+            isRemoteDrawing.current = true;
+            fabricCanvas.backgroundColor = data.color;
+            fabricCanvas.renderAll();
+            isRemoteDrawing.current = false;
+        });
+
+        socket.on('cursor-move', (data: CursorData) => {
+            setCursors((prev) => {
+                const existing = prev.find((c) => c.userId === data.userId);
+                if (existing) {
+                    return prev.map((c) => (c.userId === data.userId ? { ...data, color: existing.color } : c));
+                }
+                return [...prev, { ...data, color: generateRandomColor() }];
+            });
+        });
+
+        // Handle receiving shapes and sticky notes from other users
+        socket.on('add-object', (objectData: any) => {
+            isRemoteDrawing.current = true;
+            fabric.util.enlivenObjects([objectData], {
+                reviver: (o: any) => o,
+            }).then((objects: any[]) => {
+                objects.forEach((obj) => {
+                    fabricCanvas.add(obj);
+                });
+                fabricCanvas.renderAll();
+                isRemoteDrawing.current = false;
+            });
+        });
+
+        // Handle page navigation from other users
+        socket.on('page-change', (data: { pageNum: number }) => {
+            if (data.pageNum !== currentPage) {
+                saveCurrentPageState();
+                setCurrentPage(data.pageNum);
+                loadPageState(data.pageNum);
+            }
+        });
+
+        socket.on('page-created', (data: { totalPages: number }) => {
+            setTotalPages(data.totalPages);
+        });
+
+        socket.on('page-deleted', (data: { deletedPage: number; totalPages: number }) => {
+            // Handle page deletion from other user
+            pageStates.current.delete(data.deletedPage);
+            pageHistories.current.delete(data.deletedPage);
+
+            // Renumber pages
+            const newPageStates = new Map<number, string>();
+            const newPageHistories = new Map<number, { history: string[]; step: number }>();
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i < data.deletedPage) {
+                    const state = pageStates.current.get(i);
+                    const hist = pageHistories.current.get(i);
+                    if (state) newPageStates.set(i, state);
+                    if (hist) newPageHistories.set(i, hist);
+                } else if (i > data.deletedPage) {
+                    const state = pageStates.current.get(i);
+                    const hist = pageHistories.current.get(i);
+                    if (state) newPageStates.set(i - 1, state);
+                    if (hist) newPageHistories.set(i - 1, hist);
+                }
+            }
+
+            pageStates.current = newPageStates;
+            pageHistories.current = newPageHistories;
+            setTotalPages(data.totalPages);
+
+            // Adjust current page if necessary
+            if (currentPage > data.totalPages) {
+                setCurrentPage(data.totalPages);
+                loadPageState(data.totalPages);
+            } else if (currentPage >= data.deletedPage) {
+                loadPageState(currentPage);
+            }
+        });
+
+        return () => {
+            socket.off('draw');
+            socket.off('clear');
+            socket.off('cursor-move');
+            socket.off('add-object');
+            socket.off('page-change');
+            socket.off('page-created');
+            socket.off('page-deleted');
+        };
+
+    }, [fabricCanvas, currentPage, totalPages, loadPageState, saveCurrentPageState]);
+
+    // Auto-save
+    useEffect(() => {
+        if (!sessionId || !fabricCanvas) return;
+
+        const saveTimeout = setTimeout(async () => {
+            try {
+                // Prepare data to save
+                // We want to save all pages
+                saveCurrentPageState(); // Ensure current page is up to date in map
+
+                const serializedPageStates = JSON.stringify(Array.from(pageStates.current.entries()));
+
+                const dataToSave = {
+                    pageStates: serializedPageStates,
+                    totalPages,
+                    currentPage
+                };
+
+                await whiteboardService.save(sessionId, dataToSave);
+            } catch (error) {
+                console.error('Error saving whiteboard:', error);
+            }
+        }, 2000); // Auto-save every 2 seconds of inactivity
+
+        return () => clearTimeout(saveTimeout);
+    }, [history, historyStep, sessionId, fabricCanvas, currentPage, totalPages, saveCurrentPageState]);
 
     return {
         canvasRef,

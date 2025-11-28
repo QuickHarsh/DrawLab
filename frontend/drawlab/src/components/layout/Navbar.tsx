@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navbar, Container, Nav, Button, Badge } from 'react-bootstrap';
+import { Navbar, Container, Nav, Button } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -13,34 +13,36 @@ const AppNavbar: React.FC = () => {
     };
 
     return (
-        <Navbar expand="lg" className="glass sticky-top py-3 mb-4">
+        <Navbar expand="lg" className="glass sticky-top py-3 mb-0 border-bottom border-white border-opacity-50">
             <Container>
-                <Navbar.Brand as={Link} to="/home" className="fw-bold fs-4 d-flex align-items-center gap-2">
-                    <div className="bg-primary text-white rounded p-1 d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                        <i className="bi bi-palette-fill" style={{ fontSize: '1rem' }}></i>
+                <Navbar.Brand as={Link} to="/dashboard" className="fw-bold fs-4 d-flex align-items-center gap-2">
+                    <div className="bg-primary text-white rounded-3 p-1 d-flex align-items-center justify-content-center shadow-sm"
+                        style={{ width: '36px', height: '36px' }}>
+                        <i className="bi bi-palette-fill" style={{ fontSize: '1.1rem' }}></i>
                     </div>
-                    <span style={{ background: 'linear-gradient(to right, #4f46e5, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                    <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, letterSpacing: '-0.02em', color: '#1f2937' }}>
                         DrawLab
                     </span>
                 </Navbar.Brand>
-                <Navbar.Toggle aria-controls="basic-navbar-nav" />
+                <Navbar.Toggle aria-controls="basic-navbar-nav" className="border-0 shadow-none" />
                 <Navbar.Collapse id="basic-navbar-nav">
                     <Nav className="ms-auto align-items-center gap-3">
                         {isAuthenticated ? (
                             <>
-                                <Nav.Link as={Link} to="/home" className="fw-medium text-dark">Dashboard</Nav.Link>
-                                <div className="d-flex align-items-center gap-2 bg-white px-3 py-1 rounded-pill shadow-sm border">
-                                    <div className="bg-light rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold" style={{ width: '28px', height: '28px', fontSize: '0.8rem' }}>
+                                <Nav.Link as={Link} to="/dashboard" className="fw-medium text-secondary hover-text-primary transition-all">Dashboard</Nav.Link>
+                                <div className="d-flex align-items-center gap-2 bg-white px-3 py-1.5 rounded-pill shadow-sm border border-light">
+                                    <div className="bg-primary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm"
+                                        style={{ width: '30px', height: '30px', fontSize: '0.85rem' }}>
                                         {username?.charAt(0).toUpperCase()}
                                     </div>
-                                    <span className="fw-medium small">{username}</span>
+                                    <span className="fw-medium small text-dark">{username}</span>
                                 </div>
-                                <Button variant="outline-danger" size="sm" onClick={handleLogout} className="rounded-pill px-3">
-                                    Logout
+                                <Button variant="light" size="sm" onClick={handleLogout} className="rounded-pill px-3 border text-danger hover-bg-light">
+                                    <i className="bi bi-box-arrow-right me-1"></i> Logout
                                 </Button>
                             </>
                         ) : (
-                            <Button variant="primary" onClick={() => navigate('/login')} className="rounded-pill px-4">
+                            <Button variant="primary" onClick={() => navigate('/login')} className="rounded-pill px-4 shadow-sm">
                                 Login
                             </Button>
                         )}

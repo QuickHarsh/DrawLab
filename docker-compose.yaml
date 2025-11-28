@@ -12,6 +12,20 @@ services:
     networks:
       - keycloak-network
 
+  drawlab-db:
+    image: postgres:15
+    container_name: drawlab-db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: drawlab
+      POSTGRES_USER: drawlab
+      POSTGRES_PASSWORD: drawlab_password
+    volumes:
+      - drawlab_db_data:/var/lib/postgresql/data
+    networks:
+      - keycloak-network
+
   keycloak:
     image: quay.io/keycloak/keycloak:23.0.0
     command: start-dev
@@ -29,9 +43,43 @@ services:
     networks:
       - keycloak-network
 
+  backend:
+    build: ./backend
+    ports:
+      - "5001:5001"
+    environment:
+      - DB_HOST=drawlab-db
+      - DB_PORT=5432
+      - DB_USERNAME=drawlab
+      - DB_PASSWORD=drawlab_password
+      - DB_NAME=drawlab
+      - KEYCLOAK_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=DrawLab
+      - KEYCLOAK_CLIENT_ID=drawlab-client
+    depends_on:
+      - drawlab-db
+      - keycloak
+    networks:
+      - keycloak-network
+
+  frontend:
+    build: ./frontend/drawlab
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:5001/api
+      - REACT_APP_KEYCLOAK_URL=http://localhost:8080
+      - REACT_APP_KEYCLOAK_REALM=DrawLab
+      - REACT_APP_KEYCLOAK_CLIENT_ID=drawlab-client
+    depends_on:
+      - backend
+    networks:
+      - keycloak-network
+
 networks:
   keycloak-network:
     driver: bridge
 
 volumes:
   postgres_data:
+  drawlab_db_data:
