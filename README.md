@@ -11,11 +11,10 @@ DrawLab is a powerful, real-time collaborative whiteboard application built with
     -   Undo/Redo functionality.
     -   Clear board.
 -   **Live Chat**: Integrated chat for communicating with team members.
--   **User Authentication**: Secure login and registration using Keycloak (OpenID Connect).
+-   **User Authentication**: Secure login and registration using Keycloak.
 -   **Session Management**: Create unique sessions or join existing ones via ID.
 -   **Email Invitations**: Invite colleagues directly via email.
 -   **Export**: Save your work as an Image (PNG) or PDF.
--   **Premium UI/UX**: Modern, glassmorphic design with smooth animations.
 
 ## 🛠 Tech Stack
 
@@ -36,10 +35,6 @@ DrawLab is a powerful, real-time collaborative whiteboard application built with
 -   **Keycloak** (Identity and Access Management)
 
 ## 📦 Setup & Installation
-
-### Prerequisites
--   Node.js (v14+)
--   Docker (for Keycloak)
 
 ### 1. Start Keycloak (Authentication)
 Run the following command to start Keycloak in a Docker container:
@@ -79,20 +74,3 @@ npm install
 npm start
 ```
 *The application will open at `http://localhost:3000`.*
-
-## 🧪 Testing
-
-1.  Open `http://localhost:3000` in your browser.
-2.  Login with `testuser` / `password` (or register a new account).
-3.  Click **"Create Whiteboard"**.
-4.  Copy the Session ID from the URL or click the **Invite** button to send an email.
-5.  Open a new Incognito window or a different browser.
-6.  Join the session using the ID.
-7.  Start drawing! You will see updates in real-time.
-
-## 📸 Screenshots
-
-*(Screenshots to be added)*
-
-## 📄 License
-MIT
