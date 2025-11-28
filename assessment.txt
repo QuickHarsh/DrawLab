@@ -1,0 +1,40 @@
+Your Institute:
+I'm currently pursuing B.Tech in AI & ML from Newton School of Technology (2024–2028).
+
+Experience:
+
+1. React/NodeJS experience:
+I’ve been working with React and Node.js for a little over a year, building full-stack applications, real-time collaborative tools, and backend APIs. Most of my learning comes from building things end-to-end.
+
+2. JavaScript/TypeScript/HTML/CSS experience
+I have around 1+ year of hands-on experience with JS/TS and frontend development. I’ve worked on multiple production-style projects, responsive UIs, and clean component architecture.
+
+3. Python experience
+Yes, I’ve worked with Python for about 1 year, mainly for automation, ML model experiments. It’s also been part of my academic coursework.
+
+Behavioural:
+ 
+1. Willing to work weekends?
+I don’t mind working on weekends when needed — especially if there’s a deadline, impact, or something exciting to build.
+
+2. Something interesting about me not on my resume
+I enjoy breaking down complex problems for others. I’ve been helping juniors with coding concepts, debugging, and project planning, and I surprisingly learn more while teaching.
+
+3. Strengths & Weaknesses
+
+Strengths:
+I adapt quickly when working with new technologies
+I’m execution-driven — I ship fast and iterate even faster
+I’m comfortable taking ownership and figuring things out independently
+
+Weaknesses:
+I can get deeply absorbed in a problem and lose track of time
+(improving this by following a structured daily routine)
+
+4. Why this position & why this company?
+This position aligns perfectly with the kind of work I enjoy: building real products, solving clear problems, and learning directly from the environment.
+Your company feels like a place where things actually move fast and where effort shows results.
+I want to contribute, grow, and be part of something meaningful.
+
+5. Current Location
+Pune, India.
