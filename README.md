@@ -46,15 +46,15 @@ docker-compose up -d
 **Setup Keycloak Realm & Client:**
 You can use the provided script to automatically configure Keycloak:
 ```bash
-chmod +x setup-keycloak.sh
-./setup-keycloak.sh
+chmod +x scripts/setup-keycloak.sh
+./scripts/setup-keycloak.sh
 ```
 *This creates the `drawlab` realm, `drawlab-app` client, and a test user (`testuser`/`password`).*
 
 To enable user registration:
 ```bash
-chmod +x enable-registration.sh
-./enable-registration.sh
+chmod +x scripts/enable-registration.sh
+./scripts/enable-registration.sh
 ```
 
 ### 2. Start the Backend
