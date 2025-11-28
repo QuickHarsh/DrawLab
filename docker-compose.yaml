@@ -63,7 +63,7 @@ services:
       - keycloak-network
 
   frontend:
-    build: ./frontend/drawlab
+    build: ./frontend
     ports:
       - "3000:3000"
     environment:

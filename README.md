@@ -69,7 +69,7 @@ npm run dev
 ### 3. Start the Frontend
 Navigate to the `frontend/drawlab` directory:
 ```bash
-cd frontend/drawlab
+cd frontend
 npm install
 npm start
 ```
