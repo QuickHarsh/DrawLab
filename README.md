@@ -1,76 +1,61 @@
 # DrawLab - Real-Time Collaborative Whiteboard
 
-DrawLab is a powerful, real-time collaborative whiteboard application built with React, Node.js, Socket.io, and Keycloak. It allows multiple users to draw, chat, and collaborate on a shared canvas in real-time.
+DrawLab is a powerful real-time collaborative whiteboard application designed for seamless teamwork. It allows multiple users to draw, chat, and collaborate on a shared canvas in real-time.
 
-## 🚀 Features
+![DrawLab Overview](./whiteboard.jpg)
 
--   **Real-Time Collaboration**: See other users' drawings and cursors in real-time.
--   **Multi-User Support**: Collaborate with multiple users on the same board.
--   **Drawing Tools**:
-    -   Freehand drawing with adjustable brush size and colors.
-    -   Undo/Redo functionality.
-    -   Clear board.
--   **Live Chat**: Integrated chat for communicating with team members.
--   **User Authentication**: Secure login and registration using Keycloak.
--   **Session Management**: Create unique sessions or join existing ones via ID.
--   **Email Invitations**: Invite colleagues directly via email.
--   **Export**: Save your work as an Image (PNG) or PDF.
+## 🚀 Key Features
 
-## 🛠 Tech Stack
+- **Real-time Collaboration**: See other users' drawings and cursors in real-time.
+- **Multi-User Support**: Collaborate with multiple users in the same session.
+- **Drawing Tools**: Freehand drawing, shapes, colors, and stroke width adjustments.
+- **Chat System**: Integrated real-time chat for communication.
+- **User Authentication**: Secure login and signup via Keycloak.
+- **Session Management**: Create, save, and manage multiple whiteboard sessions.
+- **Responsive Design**: Works seamlessly across different devices.
 
-### Frontend
--   **React** (TypeScript)
--   **Fabric.js** (Canvas manipulation)
--   **Socket.io Client** (Real-time communication)
--   **Bootstrap 5** (UI Framework)
--   **Keycloak JS** (Authentication)
+## 🛠️ Tech Stack
 
-### Backend
--   **Node.js** & **Express**
--   **Socket.io** (WebSocket server)
--   **Nodemailer** (Email services)
+- **Frontend**: React, TypeScript, Fabric.js/Konva, Bootstrap
+- **Backend**: Node.js, Express, Socket.io
+- **Database**: PostgreSQL, TypeORM
+- **Authentication**: Keycloak
+- **DevOps**: Docker, Docker Compose
 
-### Infrastructure
--   **Docker** (Containerization for Keycloak)
--   **Keycloak** (Identity and Access Management)
+## 📚 Documentation
 
-## 📦 Setup & Installation
+We have detailed documentation available for different aspects of the project:
 
-### 1. Start Keycloak (Authentication)
-Run the following command to start Keycloak in a Docker container:
-```bash
-docker-compose up -d
-```
-*Keycloak will be available at `http://localhost:8080`.*
+- **[Backend Documentation](docs/backend.md)**: API routes, database schema, and socket events.
+- **[Frontend Documentation](docs/frontend.md)**: Project structure, components, and routing.
+- **[System Architecture](docs/architecture.md)**: High-level architecture and data flow diagrams.
+- **[Deployment Guide](docs/deployment.md)**: Instructions for setting up and running the project using Docker.
 
-**Setup Keycloak Realm & Client:**
-You can use the provided script to automatically configure Keycloak:
-```bash
-chmod +x scripts/setup-keycloak.sh
-./scripts/setup-keycloak.sh
-```
-*This creates the `drawlab` realm, `drawlab-app` client, and a test user (`testuser`/`password`).*
+## 🏁 Quick Start
 
-To enable user registration:
-```bash
-chmod +x scripts/enable-registration.sh
-./scripts/enable-registration.sh
-```
+The easiest way to get started is using Docker Compose.
 
-### 2. Start the Backend
-Navigate to the `backend` directory:
-```bash
-cd backend
-npm install
-npm run dev
-```
-*The backend server will run on `http://localhost:5001`.*
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/yourusername/DrawLab.git
+    cd DrawLab
+    ```
 
-### 3. Start the Frontend
-Navigate to the `frontend/drawlab` directory:
-```bash
-cd frontend
-npm install
-npm start
-```
-*The application will open at `http://localhost:3000`.*
+2.  **Start the application**:
+    ```bash
+    docker-compose up --build
+    ```
+
+3.  **Access the app**:
+    - Frontend: [http://localhost:3000](http://localhost:3000)
+    - Backend: [http://localhost:5001](http://localhost:5001)
+
+For more detailed setup instructions, please refer to the [Deployment Guide](docs/deployment.md).
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📄 License
+
+This project is licensed under the ISC License.
